@@ -44,7 +44,7 @@ class CatalogRepository(private val context: Context) {
             .distinctBy { it.id }
             .take(20)
         if (newest.isNotEmpty()) {
-            rows += CatalogRow("Baru ${AppSettings.RECENT_FROM}–${AppSettings.RECENT_TO}", newest)
+            rows += CatalogRow("Baru ${AppSettings.RECENT_FROM}-${AppSettings.RECENT_TO}", newest)
         }
         rows += filteredYouTube
 

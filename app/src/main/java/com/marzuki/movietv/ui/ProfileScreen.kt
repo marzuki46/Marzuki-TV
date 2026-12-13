@@ -33,6 +33,7 @@ import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import com.marzuki.movietv.Brand
 import com.marzuki.movietv.data.AppSettings
+import com.marzuki.movietv.data.WatchHistory
 import com.marzuki.movietv.ui.theme.MarzukiBlack
 import com.marzuki.movietv.ui.theme.MarzukiGold
 import com.marzuki.movietv.ui.theme.MarzukiSurface
@@ -208,7 +209,7 @@ fun ProfileScreen(onBack: () -> Unit) {
                 Spacer(Modifier.height(10.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     TvButton(
-                        text = "${AppSettings.RECENT_FROM}–${AppSettings.RECENT_TO}",
+                        text = "${AppSettings.RECENT_FROM}-${AppSettings.RECENT_TO}",
                         onClick = {
                             onlyRecent = true
                             settings.onlyRecent = true
@@ -251,6 +252,15 @@ fun ProfileScreen(onBack: () -> Unit) {
                     text = "Auto perbarui mengambil unggahan terbaru dari kanal YouTube resmi setiap 5 menit.",
                     style = MaterialTheme.typography.labelMedium,
                     color = MarzukiTextDim,
+                )
+                Spacer(Modifier.height(12.dp))
+                TvButton(
+                    text = "Hapus riwayat menonton",
+                    onClick = {
+                        WatchHistory(context).clear()
+                        Toast.makeText(context, "Riwayat menonton dihapus", Toast.LENGTH_SHORT).show()
+                    },
+                    filled = false,
                 )
             }
 
