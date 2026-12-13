@@ -15,7 +15,10 @@ object Http {
                 readTimeout = timeoutMs
                 instanceFollowRedirects = true
                 setRequestProperty("User-Agent", "MarzukiTV/1.0 (Android TV)")
-                setRequestProperty("Accept", "application/json")
+                setRequestProperty(
+                    "Accept",
+                    "application/json, application/xml, text/xml;q=0.9, */*;q=0.8",
+                )
             }
             val code = connection.responseCode
             val stream = if (code in 200..299) connection.inputStream else connection.errorStream

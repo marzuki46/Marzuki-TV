@@ -26,6 +26,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
@@ -35,6 +36,7 @@ import com.marzuki.movietv.ui.theme.MarzukiBlack
 import com.marzuki.movietv.ui.theme.MarzukiGold
 import com.marzuki.movietv.ui.theme.MarzukiText
 import com.marzuki.movietv.ui.theme.MarzukiTextDim
+import com.marzuki.movietv.util.Intents
 import kotlinx.coroutines.delay
 
 sealed interface Screen {
@@ -47,6 +49,7 @@ sealed interface Screen {
 
 @Composable
 fun AppRoot() {
+    val context = LocalContext.current
     var screen by remember { mutableStateOf<Screen>(Screen.Splash) }
     var refreshKey by remember { mutableIntStateOf(0) }
 
@@ -66,8 +69,20 @@ fun AppRoot() {
         Screen.Home -> HomeScreen(
             refreshKey = refreshKey,
             onOpenProfile = { screen = Screen.Profile },
-            onOpenDetail = { screen = Screen.Detail(it) },
-            onPlayNow = { movie, position -> screen = Screen.Player(movie, position) },
+            onOpenDetail = { movie ->
+                if (movie.source == Movie.Source.YOUTUBE) {
+                    openYouTube(context, movie)
+                } else {
+                    screen = Screen.Detail(movie)
+                }
+            },
+            onPlayNow = { movie, position ->
+                if (movie.source == Movie.Source.YOUTUBE) {
+                    openYouTube(context, movie)
+                } else {
+                    screen = Screen.Player(movie, position)
+                }
+            },
         )
 
         Screen.Profile -> ProfileScreen(
@@ -86,6 +101,10 @@ fun AppRoot() {
             onExit = { screen = Screen.Detail(it) },
         )
     }
+}
+
+private fun openYouTube(context: android.content.Context, movie: Movie) {
+    Intents.openYouTube(context, movie.videoUri.removePrefix("youtube:"))
 }
 
 @Composable

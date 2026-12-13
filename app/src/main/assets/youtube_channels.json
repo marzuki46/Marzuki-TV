@@ -1,0 +1,39 @@
+{
+  "channels": [
+    {
+      "id": "UCX1nchEcBshItKBeJvH-YMw",
+      "name": "YouTube · Film Gratis Resmi (Popcornflix)",
+      "category": "Film"
+    },
+    {
+      "id": "UCbpdXQ9trP1Y7IruJS5jcYQ",
+      "name": "YouTube · Film Klasik Publik Domain",
+      "category": "Film"
+    },
+    {
+      "id": "UCI70JGG0hJS306Q-hGWfB7Q",
+      "name": "YouTube · Drama Cina (YOUKU resmi)",
+      "category": "Drama Cina"
+    },
+    {
+      "id": "UCQatgKoA7lylp_UzvsLCgcw",
+      "name": "YouTube · Drama Cina (WeTV resmi)",
+      "category": "Drama Cina"
+    },
+    {
+      "id": "UCUhpu5MJQ_bjPkXO00jyxsw",
+      "name": "YouTube · Drama Cina (iQIYI resmi)",
+      "category": "Drama Cina"
+    },
+    {
+      "id": "UCSMOQeBJ2RAnuFungnQOxLg",
+      "name": "YouTube · Animasi & Open Movie",
+      "category": "Animasi"
+    },
+    {
+      "id": "UC9SM7V7J1pAhPabOUST01fw",
+      "name": "YouTube · Dokumenter & Sains",
+      "category": "Dokumenter"
+    }
+  ]
+}

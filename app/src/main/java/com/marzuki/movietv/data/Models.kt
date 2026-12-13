@@ -18,7 +18,7 @@ data class Movie(
 ) {
     enum class Kind { MOVIE, EPISODE }
 
-    enum class Source { DEVICE, ARCHIVE }
+    enum class Source { DEVICE, ARCHIVE, YOUTUBE }
 }
 
 data class CatalogRow(

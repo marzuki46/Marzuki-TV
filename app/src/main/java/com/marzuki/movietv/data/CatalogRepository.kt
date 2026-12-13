@@ -29,6 +29,9 @@ class CatalogRepository(private val context: Context) {
             }
         }
 
+        val youtubeRows = runCatching { YouTubeCatalog.rows(context) }.getOrDefault(emptyList())
+        rows += youtubeRows
+
         val archived = runCatching { ArchiveOrg.featureFilms(1) }.getOrDefault(emptyList())
         if (archived.isNotEmpty()) {
             rows += CatalogRow("Film publik domain — legal & gratis", archived)
@@ -37,7 +40,9 @@ class CatalogRepository(private val context: Context) {
     }
 
     suspend fun resolve(movie: Movie): Playable = withContext(Dispatchers.IO) {
-        if (movie.source == Movie.Source.ARCHIVE) {
+        if (movie.source == Movie.Source.YOUTUBE) {
+            error("Video YouTube dibuka di aplikasi YouTube resmi.")
+        } else if (movie.source == Movie.Source.ARCHIVE) {
             ArchiveOrg.resolve(movie.videoUri.removePrefix("archive:"), movie.title)
                 ?: error("Tidak ada berkas video untuk \"${movie.title}\" di Internet Archive.")
         } else {

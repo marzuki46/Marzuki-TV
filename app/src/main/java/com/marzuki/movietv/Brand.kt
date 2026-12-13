@@ -1,12 +1,14 @@
 package com.marzuki.movietv
 
+import com.marzuki.movietv.BuildConfig
+
 /**
  * Semua data profil / branding ada di sini.
  * Ganti nilai di object ini kalau mau dipakai untuk brand lain.
  */
 object Brand {
     const val APP_NAME = "Marzuki TV"
-    const val APP_VERSION = "1.0.0"
+    val APP_VERSION: String get() = BuildConfig.VERSION_NAME
 
     const val OWNER_NAME = "Tri Marzuki"
     const val OWNER_TAGLINE = "Jasa Buat Website, Aplikasi & Digital Branding"

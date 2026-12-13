@@ -144,6 +144,7 @@ private fun InfoBox(movie: Movie) {
         Text(
             text = when (movie.source) {
                 Movie.Source.ARCHIVE -> "Sumber: Internet Archive (koleksi publik domain / bebas lisensi)"
+                Movie.Source.YOUTUBE -> "Sumber: kanal YouTube resmi — diputar di aplikasi YouTube"
                 Movie.Source.DEVICE -> "Sumber: berkas pribadi di perangkat ini"
             },
             style = MaterialTheme.typography.labelMedium,

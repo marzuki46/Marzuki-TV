@@ -18,6 +18,7 @@ Aplikasi ini **pemutar**, bukan penyedia film. Sumber yang didukung:
 |---|---|---|
 | Berkas pribadi di perangkat / SD / USB | MP4, MKV, dll. milikmu sendiri; dihitung dari MediaStore | Ya, jika file milikmu / berlisensi |
 | Internet Archive `collection:(feature_films)` | Ribuan film publik domain, API resmi archive.org | Ya, bebas lisensi |
+| YouTube resmi (`assets/youtube_channels.json`) | Kanal resmi/publik domain (Popcornflix, Timeless Classic Movies, YOUKU, WeTV, iQIYI, Blender, NASA). Video dibuka di aplikasi YouTube resmi | Ya — memakai RSS & pemutar resmi YouTube |
 | Scraper Facebook / situs streaming bajakan | **tidak diimplementasikan** | Tidak — melanggar hak cipta & ToS |
 
 Kalau ada yang menjual "API film full gratis" dari hasil scrape, itu bukan sesuatu yang
@@ -27,7 +28,7 @@ resmi Youku/Tencent) menyediakan aplikasinya sendiri.
 
 ## Fitur
 
-- **Home**: hero + baris kategori (Film, per-folder Drama/Serial, Publik Domain).
+- **Home**: hero + baris kategori (Film, per-folder Drama/Serial, YouTube per kanal, Publik Domain).
 - **Lanjutkan menonton**: posisi terakhir disimpan per film (maks 15 entri).
 - **Detail film**: poster, metadata, sumber, tombol putar / lanjutkan / dari awal.
 - **Player**: Media3 ExoPlayer, kontrol D-pad, dukungan HLS & MP4/MKV, subtitle embedded.
@@ -36,6 +37,8 @@ resmi Youku/Tencent) menyediakan aplikasinya sendiri.
 - **Subtitle eksternal**: file `.srt` / `.vtt` di folder yang sama, mis.
   `Film Saya (2024).id.srt`, `Film Saya (2024).srt`.
 - **Deteksi episode**: pola `E01`, `Ep 1`, `Episode 1`, `S01E01`, `第1集`.
+- **Kategori YouTube**: baris terpisah per kanal resmi (film gratis, film klasik, drama Cina, animasi, dokumenter).
+- **Pembaruan aplikasi**: tombol **Profil & Update → Cek pembaruan**, mengunduh APK dari GitHub Release lalu memasangnya.
 - **Branding**: foto, layanan, website, dan tombol WhatsApp di splash, footer, dan Profil.
 
 ## Build
@@ -83,6 +86,8 @@ app/src/main/java/com/marzuki/movietv/
 │   ├── Models.kt                # Movie, CatalogRow, Playable, SubtitleTrack
 │   ├── MediaLibrary.kt          # scan MediaStore + subtitle sidecar + deteksi episode
 │   ├── ArchiveOrg.kt            # API archive.org (publik domain)
+│   ├── YouTubeCatalog.kt        # RSS kanal YouTube resmi → baris kategori
+│   ├── AppUpdate.kt             # cek & unduh APK dari GitHub Release
 │   ├── CatalogRepository.kt     # gabung baris katalog + resolve URI putar
 │   ├── WatchHistory.kt          # posisi terakhir / lanjutkan menonton
 │   ├── AppSettings.kt           # preferensi bahasa subtitle
@@ -101,9 +106,46 @@ app/src/main/java/com/marzuki/movietv/
 
 ## Mengganti branding
 
-Semua teks kontak ada di `Brand.kt`. Ganti `OWNER_NAME`, `OWNER_PHOTO`, `OWNER_TAGLINE`,
-`WHATSAPP_NUMBER`, `OWNER_SITE`, dan daftar `services`. Nama aplikasi ada di
-`res/values/strings.xml`; banner TV di `res/drawable/app_banner.xml`.
+**Branding dikunci: aplikasi ini selalu atas nama Tri Marzuki.** Aplikasi dibagikan gratis
+dan sekaligus menjadi media branding Tri Marzuki, jadi nama, foto, layanan, WhatsApp, dan
+website tidak boleh diganti/dihapus saat aplikasi dipasang ulang atau diperbarui.
+
+Semua teks kontak ada di `Brand.kt`. Nama aplikasi ada di `res/values/strings.xml`;
+banner TV di `res/drawable/app_banner.xml`.
+
+## Menambah kanal YouTube
+
+Edit `app/src/main/assets/youtube_channels.json`, tambah entri:
+
+```json
+{ "id": "UCxxxxxxxxxxxxxxxxxxxxxx", "name": "YouTube · Nama Kanal", "category": "Film" }
+```
+
+`id` adalah channel ID YouTube (bukan nama `@handle`). Kanal akan tampil sebagai baris
+kategori tersendiri, dan video dibuka di aplikasi YouTube resmi.
+
+## Pembaruan aplikasi (GitHub Release)
+
+- Repo: https://github.com/marzuki46/Marzuki-TV
+- Rilis: https://github.com/marzuki46/Marzuki-TV/releases
+- Di aplikasi: **Profil & Update → Cek pembaruan**. Kalau ada versi baru, tekan
+  **Unduh & pasang**; aplikasi mengunduh APK rilis lalu membuka pemasang Android.
+- Saat pertama kali, izinkan **"Pasang aplikasi tidak dikenal"** untuk Marzuki TV
+  (tombol **Buka izin pemasangan** disediakan).
+
+### Membuat rilis baru
+
+1. Naikkan `versionCode` dan `versionName` di `app/build.gradle.kts`
+   (mis. 4 → 5 dan `1.1.0` → `1.2.0`).
+2. Build: `gradlew.bat :app:assembleRelease`
+3. Upload `app/build/outputs/apk/release/app-release.apk` ke GitHub Release baru
+   dengan tag `v1.2.0` (tag harus berupa versi, boleh diawali `v`).
+
+### Kunci tanda tangan (PENTING)
+
+APK rilis ditandatangani dengan `keystore/marzuki-tv.jks`; kata sandinya ada di
+`keystore.properties`. Keduanya **sengaja tidak di-commit** ke GitHub. Simpan cadangan
+kedua file itu — tanpa kunci yang sama, pembaruan tidak bisa dipasang di atas versi lama.
 
 ## Batasan yang diketahui
 
