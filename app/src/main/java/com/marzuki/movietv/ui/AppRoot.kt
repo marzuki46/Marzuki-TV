@@ -26,7 +26,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
@@ -36,7 +35,6 @@ import com.marzuki.movietv.ui.theme.MarzukiBlack
 import com.marzuki.movietv.ui.theme.MarzukiGold
 import com.marzuki.movietv.ui.theme.MarzukiText
 import com.marzuki.movietv.ui.theme.MarzukiTextDim
-import com.marzuki.movietv.util.Intents
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
@@ -47,11 +45,11 @@ sealed interface Screen {
     data object Profile : Screen
     data class Detail(val movie: Movie) : Screen
     data class Player(val movie: Movie, val startPositionMs: Long) : Screen
+    data class Embed(val movie: Movie) : Screen
 }
 
 @Composable
 fun AppRoot() {
-    val context = LocalContext.current
     var screen by remember { mutableStateOf<Screen>(Screen.Splash) }
     var refreshKey by remember { mutableIntStateOf(0) }
     var updateVersion by remember { mutableStateOf<String?>(null) }
@@ -82,16 +80,10 @@ fun AppRoot() {
             refreshKey = refreshKey,
             updateVersion = updateVersion,
             onOpenProfile = { screen = Screen.Profile },
-            onOpenDetail = { movie ->
-                if (movie.source == Movie.Source.YOUTUBE) {
-                    openYouTube(context, movie)
-                } else {
-                    screen = Screen.Detail(movie)
-                }
-            },
+            onOpenDetail = { movie -> screen = Screen.Detail(movie) },
             onPlayNow = { movie, position ->
                 if (movie.source == Movie.Source.YOUTUBE) {
-                    openYouTube(context, movie)
+                    screen = Screen.Embed(movie)
                 } else {
                     screen = Screen.Player(movie, position)
                 }
@@ -105,7 +97,18 @@ fun AppRoot() {
         is Screen.Detail -> DetailScreen(
             movie = current.movie,
             onBack = { screen = Screen.Home },
-            onPlay = { movie, position -> screen = Screen.Player(movie, position) },
+            onPlay = { movie, position ->
+                if (movie.source == Movie.Source.YOUTUBE) {
+                    screen = Screen.Embed(movie)
+                } else {
+                    screen = Screen.Player(movie, position)
+                }
+            },
+        )
+
+        is Screen.Embed -> EmbedPlayerScreen(
+            movie = current.movie,
+            onExit = { screen = Screen.Detail(current.movie) },
         )
 
         is Screen.Player -> PlayerScreen(
@@ -114,10 +117,6 @@ fun AppRoot() {
             onExit = { screen = Screen.Detail(it) },
         )
     }
-}
-
-private fun openYouTube(context: android.content.Context, movie: Movie) {
-    Intents.openYouTube(context, movie.videoUri.removePrefix("youtube:"))
 }
 
 @Composable

@@ -18,7 +18,7 @@ Aplikasi ini **pemutar**, bukan penyedia film. Sumber yang didukung:
 |---|---|---|
 | Berkas pribadi di perangkat / SD / USB | MP4, MKV, dll. milikmu sendiri; dihitung dari MediaStore | Ya, jika file milikmu / berlisensi |
 | Internet Archive `collection:(feature_films)` | Ribuan film publik domain, API resmi archive.org | Ya, bebas lisensi |
-| YouTube resmi (`assets/youtube_channels.json`) | Kanal resmi/publik domain (Popcornflix, Timeless Classic Movies, YOUKU, WeTV, iQIYI, Blender, NASA). Video dibuka di aplikasi YouTube resmi | Ya — memakai RSS & pemutar resmi YouTube |
+| YouTube resmi (`assets/youtube_channels.json`) | Kanal resmi/publik domain (Popcornflix, Timeless Classic Movies, YOUKU, WeTV, iQIYI, Blender, NASA). Video diputar **di dalam aplikasi** memakai pemutar embed resmi YouTube | Ya — pemutar resmi YouTube (iframe), tanpa membuka aplikasi lain |
 | Scraper Facebook / situs streaming bajakan | **tidak diimplementasikan** | Tidak — melanggar hak cipta & ToS |
 
 Kalau ada yang menjual "API film full gratis" dari hasil scrape, itu bukan sesuatu yang
@@ -124,7 +124,8 @@ Edit `app/src/main/assets/youtube_channels.json`, tambah entri:
 ```
 
 `id` adalah channel ID YouTube (bukan nama `@handle`). Kanal akan tampil sebagai baris
-kategori tersendiri, dan video dibuka di aplikasi YouTube resmi.
+kategori tersendiri. Video diputar di dalam aplikasi lewat pemutar embed resmi YouTube;
+kalau pemilik video melarang embed, YouTube akan menampilkan pesan "video tidak tersedia".
 
 ## Pembaruan aplikasi (GitHub Release)
 

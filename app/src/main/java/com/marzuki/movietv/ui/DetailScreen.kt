@@ -98,7 +98,7 @@ fun DetailScreen(
             }
 
             Spacer(Modifier.height(22.dp))
-            InfoBox(movie)
+            InfoBox()
 
             Spacer(Modifier.height(26.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -120,7 +120,7 @@ fun DetailScreen(
 }
 
 @Composable
-private fun InfoBox(movie: Movie) {
+private fun InfoBox() {
     Column(
         modifier = Modifier
             .widthIn(max = 760.dp)
@@ -142,11 +142,7 @@ private fun InfoBox(movie: Movie) {
         )
         Spacer(Modifier.height(12.dp))
         Text(
-            text = when (movie.source) {
-                Movie.Source.ARCHIVE -> "Sumber: Internet Archive (koleksi publik domain / bebas lisensi)"
-                Movie.Source.YOUTUBE -> "Sumber: kanal YouTube resmi — diputar di aplikasi YouTube"
-                Movie.Source.DEVICE -> "Sumber: berkas pribadi di perangkat ini"
-            },
+            text = "Video diputar langsung di dalam aplikasi ini.",
             style = MaterialTheme.typography.labelMedium,
             color = MarzukiGold,
         )

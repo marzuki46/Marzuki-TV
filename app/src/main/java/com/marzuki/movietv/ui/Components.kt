@@ -128,20 +128,6 @@ fun MediaCard(movie: Movie, onClick: () -> Unit) {
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize(),
             )
-            if (movie.source == Movie.Source.YOUTUBE) {
-                Surface(
-                    color = Color(0xCC000000),
-                    shape = RoundedCornerShape(6.dp),
-                    modifier = Modifier.align(Alignment.BottomStart).padding(6.dp),
-                ) {
-                    Text(
-                        text = "YouTube",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = Color(0xFFFF4D4D),
-                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
-                    )
-                }
-            }
             if (movie.kind == Movie.Kind.EPISODE && movie.episodeNumber != null) {
                 Surface(
                     color = Color(0xCC000000),

@@ -205,11 +205,7 @@ private fun HeroBanner(
                 .widthIn(max = 720.dp),
         ) {
             Text(
-                text = when (movie.source) {
-                    Movie.Source.ARCHIVE -> "PILIHAN PUBLIK DOMAIN"
-                    Movie.Source.YOUTUBE -> "BARU DI YOUTUBE"
-                    Movie.Source.DEVICE -> "SIAP DITONTON"
-                },
+                text = "SIAP DITONTON",
                 style = MaterialTheme.typography.labelMedium,
                 color = MarzukiGold,
             )
