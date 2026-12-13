@@ -37,7 +37,9 @@ import com.marzuki.movietv.ui.theme.MarzukiGold
 import com.marzuki.movietv.ui.theme.MarzukiText
 import com.marzuki.movietv.ui.theme.MarzukiTextDim
 import com.marzuki.movietv.util.Intents
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 
 sealed interface Screen {
     data object Splash : Screen
@@ -52,6 +54,16 @@ fun AppRoot() {
     val context = LocalContext.current
     var screen by remember { mutableStateOf<Screen>(Screen.Splash) }
     var refreshKey by remember { mutableIntStateOf(0) }
+    var updateVersion by remember { mutableStateOf<String?>(null) }
+
+    LaunchedEffect(Unit) {
+        val info = withContext(Dispatchers.IO) {
+            runCatching { com.marzuki.movietv.data.AppUpdate.latestRelease() }.getOrNull()
+        }
+        if (info != null && com.marzuki.movietv.data.AppUpdate.isNewer(info.version)) {
+            updateVersion = info.version
+        }
+    }
 
     LaunchedEffect(Unit) {
         delay(1200)
@@ -68,6 +80,7 @@ fun AppRoot() {
 
         Screen.Home -> HomeScreen(
             refreshKey = refreshKey,
+            updateVersion = updateVersion,
             onOpenProfile = { screen = Screen.Profile },
             onOpenDetail = { movie ->
                 if (movie.source == Movie.Source.YOUTUBE) {

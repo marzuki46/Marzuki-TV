@@ -45,6 +45,8 @@ fun ProfileScreen(onBack: () -> Unit) {
     val context = LocalContext.current
     val settings = remember { AppSettings(context) }
     var subtitleLanguage by remember { mutableStateOf(settings.subtitleLanguage) }
+    var onlyRecent by remember { mutableStateOf(settings.onlyRecent) }
+    var autoRefresh by remember { mutableStateOf(settings.autoRefresh) }
 
     Row(
         modifier = Modifier
@@ -185,6 +187,68 @@ fun ProfileScreen(onBack: () -> Unit) {
                 Spacer(Modifier.height(8.dp))
                 Text(
                     text = "Dipakai saat memutar video: track subtitle dengan kode bahasa ini dipilih otomatis.",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MarzukiTextDim,
+                )
+            }
+
+            Spacer(Modifier.height(22.dp))
+            Column(
+                modifier = Modifier
+                    .widthIn(max = 760.dp)
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(MarzukiSurface)
+                    .padding(18.dp),
+            ) {
+                Text(
+                    text = "Katalog & tahun film",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MarzukiText,
+                )
+                Spacer(Modifier.height(10.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    TvButton(
+                        text = "${AppSettings.RECENT_FROM}–${AppSettings.RECENT_TO}",
+                        onClick = {
+                            onlyRecent = true
+                            settings.onlyRecent = true
+                        },
+                        filled = onlyRecent,
+                    )
+                    TvButton(
+                        text = "Semua tahun",
+                        onClick = {
+                            onlyRecent = false
+                            settings.onlyRecent = false
+                        },
+                        filled = !onlyRecent,
+                    )
+                }
+                Spacer(Modifier.height(12.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    TvButton(
+                        text = if (autoRefresh) "Auto perbarui: Aktif" else "Auto perbarui: Mati",
+                        onClick = {
+                            autoRefresh = !autoRefresh
+                            settings.autoRefresh = autoRefresh
+                        },
+                        filled = autoRefresh,
+                    )
+                }
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    text = if (onlyRecent) {
+                        "Katalog utama hanya menampilkan film/drama terbaru 2020–2026. " +
+                            "Film klasik publik domain disembunyikan (pilih \"Semua tahun\" untuk menampilkannya)."
+                    } else {
+                        "Semua tahun ditampilkan, termasuk film klasik publik domain."
+                    },
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MarzukiTextDim,
+                )
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    text = "Auto perbarui mengambil unggahan terbaru dari kanal YouTube resmi setiap 5 menit.",
                     style = MaterialTheme.typography.labelMedium,
                     color = MarzukiTextDim,
                 )

@@ -37,6 +37,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import com.marzuki.movietv.Brand
+import com.marzuki.movietv.data.AppSettings
 import com.marzuki.movietv.data.CatalogRepository
 import com.marzuki.movietv.data.CatalogRow
 import com.marzuki.movietv.data.MediaLibrary
@@ -47,10 +48,15 @@ import com.marzuki.movietv.ui.theme.MarzukiGold
 import com.marzuki.movietv.ui.theme.MarzukiSurface
 import com.marzuki.movietv.ui.theme.MarzukiText
 import com.marzuki.movietv.ui.theme.MarzukiTextDim
+import kotlinx.coroutines.delay
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 @Composable
 fun HomeScreen(
     refreshKey: Int,
+    updateVersion: String? = null,
     onOpenProfile: () -> Unit,
     onOpenDetail: (Movie) -> Unit,
     onPlayNow: (Movie, Long) -> Unit,
@@ -59,12 +65,15 @@ fun HomeScreen(
     val library = remember { MediaLibrary(context) }
     val repository = remember { CatalogRepository(context) }
     val history = remember { WatchHistory(context) }
+    val settings = remember { AppSettings(context) }
 
     var granted by remember { mutableStateOf(library.hasPermission()) }
     var rows by remember { mutableStateOf<List<CatalogRow>>(emptyList()) }
     var loading by remember { mutableStateOf(true) }
     var error by remember { mutableStateOf<String?>(null) }
     var tick by remember { mutableIntStateOf(0) }
+    var onlyRecent by remember { mutableStateOf(settings.onlyRecent) }
+    var lastUpdated by remember { mutableStateOf<String?>(null) }
 
     val permissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestMultiplePermissions(),
@@ -77,12 +86,22 @@ fun HomeScreen(
         if (!granted) permissionLauncher.launch(library.requiredPermissions())
     }
 
+    // Auto perbarui katalog tiap 5 menit (bisa dimatikan di Profil).
+    LaunchedEffect(Unit) {
+        while (true) {
+            delay(5 * 60 * 1000L)
+            if (settings.autoRefresh) tick++
+        }
+    }
+
     LaunchedEffect(refreshKey, tick, granted) {
+        onlyRecent = settings.onlyRecent
         loading = true
         error = null
-        val result = runCatching { repository.loadCatalog(granted) }
+        val result = runCatching { repository.loadCatalog(granted, onlyRecent) }
         result.onFailure { error = it.message ?: "Gagal memuat katalog." }
         rows = result.getOrDefault(emptyList())
+        lastUpdated = SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date())
         loading = false
     }
 
@@ -94,7 +113,14 @@ fun HomeScreen(
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(bottom = 40.dp),
         ) {
-            item { TopBar(onProfile = onOpenProfile, onRefresh = { tick++ }) }
+            item {
+                TopBar(
+                    onProfile = onOpenProfile,
+                    onRefresh = { tick++ },
+                    updateVersion = updateVersion,
+                    status = lastUpdated?.let { "Film & drama terbaru • diperbarui $it" },
+                )
+            }
 
             item {
                 if (hero != null) {
@@ -179,7 +205,11 @@ private fun HeroBanner(
                 .widthIn(max = 720.dp),
         ) {
             Text(
-                text = if (movie.source == Movie.Source.ARCHIVE) "PILIHAN PUBLIK DOMAIN" else "SIAP DITONTON",
+                text = when (movie.source) {
+                    Movie.Source.ARCHIVE -> "PILIHAN PUBLIK DOMAIN"
+                    Movie.Source.YOUTUBE -> "BARU DI YOUTUBE"
+                    Movie.Source.DEVICE -> "SIAP DITONTON"
+                },
                 style = MaterialTheme.typography.labelMedium,
                 color = MarzukiGold,
             )

@@ -7,7 +7,8 @@ import kotlinx.coroutines.withContext
 class CatalogRepository(private val context: Context) {
     private val library = MediaLibrary(context)
 
-    suspend fun loadCatalog(includeLocal: Boolean): List<CatalogRow> = withContext(Dispatchers.IO) {
+    suspend fun loadCatalog(includeLocal: Boolean, onlyRecent: Boolean = true): List<CatalogRow> =
+        withContext(Dispatchers.IO) {
         val rows = mutableListOf<CatalogRow>()
 
         if (includeLocal) {
@@ -30,11 +31,29 @@ class CatalogRepository(private val context: Context) {
         }
 
         val youtubeRows = runCatching { YouTubeCatalog.rows(context) }.getOrDefault(emptyList())
-        rows += youtubeRows
+        val filteredYouTube = youtubeRows.mapNotNull { row ->
+            val items = if (onlyRecent) {
+                row.items.filter { AppSettings.isRecent(it.year) }
+            } else {
+                row.items
+            }
+            if (items.isEmpty()) null else CatalogRow(row.title, items)
+        }
+        val newest = filteredYouTube.flatMap { it.items }
+            .sortedByDescending { it.year ?: "" }
+            .distinctBy { it.id }
+            .take(20)
+        if (newest.isNotEmpty()) {
+            rows += CatalogRow("Baru ${AppSettings.RECENT_FROM}–${AppSettings.RECENT_TO}", newest)
+        }
+        rows += filteredYouTube
 
+        // Film publik domain hampir semuanya sebelum 2020. Default: hanya tampil
+        // kalau pengguna memilih "Semua tahun", atau sebagai cadangan saat katalog kosong.
         val archived = runCatching { ArchiveOrg.featureFilms(1) }.getOrDefault(emptyList())
-        if (archived.isNotEmpty()) {
-            rows += CatalogRow("Film publik domain — legal & gratis", archived)
+        val includeArchive = archived.isNotEmpty() && (!onlyRecent || rows.isEmpty())
+        if (includeArchive) {
+            rows += CatalogRow("Film klasik publik domain", archived)
         }
         rows
     }

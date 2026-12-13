@@ -21,7 +21,7 @@ data class YouTubeChannel(
  * Video dibuka di aplikasi YouTube (bukan di-embed) supaya tetap sesuai ketentuan YouTube.
  */
 object YouTubeCatalog {
-    private const val CACHE_MS = 10 * 60 * 1000L
+    private const val CACHE_MS = 2 * 60 * 1000L
 
     @Volatile
     private var cache: Pair<Long, List<CatalogRow>>? = null

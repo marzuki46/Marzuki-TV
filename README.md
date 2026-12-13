@@ -37,8 +37,10 @@ resmi Youku/Tencent) menyediakan aplikasinya sendiri.
 - **Subtitle eksternal**: file `.srt` / `.vtt` di folder yang sama, mis.
   `Film Saya (2024).id.srt`, `Film Saya (2024).srt`.
 - **Deteksi episode**: pola `E01`, `Ep 1`, `Episode 1`, `S01E01`, `第1集`.
-- **Kategori YouTube**: baris terpisah per kanal resmi (film gratis, film klasik, drama Cina, animasi, dokumenter).
-- **Pembaruan aplikasi**: tombol **Profil & Update → Cek pembaruan**, mengunduh APK dari GitHub Release lalu memasangnya.
+- **Kategori YouTube**: baris terpisah per kanal resmi (film gratis, film Indonesia, film klasik, drama Cina, animasi, dokumenter).
+- **Fokus 2020–2026**: katalog utama hanya menampilkan konten terbaru; film klasik publik domain bisa diaktifkan lewat **Semua tahun** di Profil.
+- **Auto perbarui**: katalog diambil ulang otomatis tiap 5 menit dan setiap aplikasi dibuka (bisa dimatikan di Profil).
+- **Pembaruan aplikasi**: tombol **Profil & Update → Cek pembaruan**, mengunduh APK dari GitHub Release lalu memasangnya. Cek versi juga otomatis saat aplikasi dibuka.
 - **Branding**: foto, layanan, website, dan tombol WhatsApp di splash, footer, dan Profil.
 
 ## Build

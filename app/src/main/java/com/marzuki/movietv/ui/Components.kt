@@ -204,7 +204,12 @@ fun MediaRow(
 }
 
 @Composable
-fun TopBar(onProfile: () -> Unit, onRefresh: () -> Unit) {
+fun TopBar(
+    onProfile: () -> Unit,
+    onRefresh: () -> Unit,
+    updateVersion: String? = null,
+    status: String? = null,
+) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -225,14 +230,18 @@ fun TopBar(onProfile: () -> Unit, onRefresh: () -> Unit) {
         )
         Spacer(Modifier.width(20.dp))
         Text(
-            text = "Film & drama di perangkatmu",
+            text = status ?: "Film & drama di perangkatmu",
             style = MaterialTheme.typography.bodyMedium,
             color = MarzukiTextDim,
         )
         Spacer(Modifier.weight(1f))
+        if (updateVersion != null) {
+            TvButton(text = "Update v$updateVersion", onClick = onProfile)
+            Spacer(Modifier.width(12.dp))
+        }
         TvButton(text = "Muat ulang", onClick = onRefresh, filled = false)
         Spacer(Modifier.width(12.dp))
-        TvButton(text = "Profil & Update", onClick = onProfile)
+        TvButton(text = "Profil & Update", onClick = onProfile, filled = updateVersion == null)
     }
 }
 
