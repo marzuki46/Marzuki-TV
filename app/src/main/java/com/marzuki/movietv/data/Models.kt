@@ -15,6 +15,7 @@ data class Movie(
     val relativePath: String? = null,
     val localPath: String? = null,
     val addedAt: Long = 0L,
+    val categories: List<String> = emptyList(),
 ) {
     enum class Kind { MOVIE, EPISODE }
 

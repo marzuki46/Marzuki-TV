@@ -150,6 +150,17 @@ APK rilis ditandatangani dengan `keystore/marzuki-tv.jks`; kata sandinya ada di
 `keystore.properties`. Keduanya **sengaja tidak di-commit** ke GitHub. Simpan cadangan
 kedua file itu — tanpa kunci yang sama, pembaruan tidak bisa dipasang di atas versi lama.
 
+## Fitur v1.5.0
+
+- Klik kartu langsung fullscreen dan auto-play (Home, Kategori, rekomendasi). Tombol Putar tetap ada di Detail dan Hero.
+- Autoplay berikutnya: selesai satu video, video selanjutnya dari kategori/baris yang sama langsung diputar (embed YouTube via IFrame API, file lokal via ExoPlayer).
+- Smart Cognitive Engine: hanya film/episode utuh minimal 15 menit yang tampil (klip, trailer, promo, dan Shorts dibuang), judul tidak pernah dobel, tahun "terbaru" selalu mengikuti tahun berjalan, dan judul yang sudah ditonton diturunkan dari rekomendasi.
+- Kategori: Film Indonesia, Anak, Lucu, Cinta, Persahabatan, Aksi, Horor, Drama Cina, Animasi, Dokumenter, Film.
+- Konten Indonesia resmi: MD Entertainment, MNC Pictures, MD Pictures.
+- Pembaruan aplikasi otomatis: banner muncul sendiri di Home bila ada versi baru di GitHub Release.
+- Watermark mengambang "MARZUKI TV" dengan foto pemilik di layar putar, dengan margin aman dari tepi.
+- Ikon launcher dan banner TV memakai foto pemilik dengan teks emas "MARZUKI TV".
+
 ## Batasan yang diketahui
 
 - Tampilan memakai Material 3 + efek fokus sendiri (belum memakai `androidx.tv:tv-material`).

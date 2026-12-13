@@ -19,6 +19,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -52,6 +53,7 @@ import com.marzuki.movietv.ui.theme.MarzukiTextDim
 fun PlayerScreen(
     movie: Movie,
     startPositionMs: Long,
+    upNext: List<Movie> = emptyList(),
     onExit: (Movie) -> Unit,
 ) {
     val context = LocalContext.current
@@ -60,17 +62,21 @@ fun PlayerScreen(
     var playable by remember(movie.id) { mutableStateOf<Playable?>(null) }
     var error by remember(movie.id) { mutableStateOf<String?>(null) }
     var attempt by remember(movie.id) { mutableIntStateOf(0) }
+    var current by remember(movie.id) { mutableStateOf(movie) }
+    var queue by remember(movie.id) {
+        mutableStateOf(upNext.filter { it.id != movie.id })
+    }
 
-    LaunchedEffect(movie.id, attempt) {
+    LaunchedEffect(current.id, attempt) {
         playable = null
         error = null
         try {
-            playable = repository.resolve(movie)
+            playable = repository.resolve(current)
         } catch (throwable: Throwable) {
-            android.util.Log.e("MarzukiTV", "Gagal resolve ${movie.id}", throwable)
+            android.util.Log.e("MarzukiTV", "Gagal resolve ${current.id}", throwable)
             val detail = throwable.message?.takeIf { it.isNotBlank() }
                 ?: throwable::class.java.simpleName
-            error = "$detail (${movie.id})"
+            error = "$detail (${current.id})"
         }
     }
 
@@ -81,22 +87,33 @@ fun PlayerScreen(
         failure != null -> MessagePanel(
             title = "Tidak bisa memutar",
             message = failure,
-            onBack = { onExit(movie) },
+            onBack = { onExit(current) },
             onRetry = { attempt++ },
         )
 
         prepared == null -> MessagePanel(
-            title = movie.title,
+            title = current.title,
             message = "Menyiapkan video & subtitle...",
-            onBack = { onExit(movie) },
+            onBack = { onExit(current) },
         )
 
-        else -> PlayerBody(
-            movie = movie,
-            playable = prepared,
-            startPositionMs = startPositionMs,
-            onExit = onExit,
-        )
+        else -> key(current.id) {
+            PlayerBody(
+                movie = current,
+                playable = prepared,
+                startPositionMs = if (current.id == movie.id) startPositionMs else 0L,
+                onExit = onExit,
+                onEnded = {
+                    val next = queue.firstOrNull()
+                    if (next != null) {
+                        queue = queue.drop(1)
+                        current = next
+                    } else {
+                        onExit(current)
+                    }
+                },
+            )
+        }
     }
 }
 
@@ -106,6 +123,7 @@ private fun PlayerBody(
     playable: Playable,
     startPositionMs: Long,
     onExit: (Movie) -> Unit,
+    onEnded: () -> Unit = {},
 ) {
     val context = LocalContext.current
     val history = remember { WatchHistory(context) }
@@ -114,6 +132,7 @@ private fun PlayerBody(
     var subtitleLanguage by remember { mutableStateOf(settings.subtitleLanguage) }
     var playerError by remember { mutableStateOf<String?>(null) }
     val latestOnExit by rememberUpdatedState(onExit)
+    val latestOnEnded by rememberUpdatedState(onEnded)
 
     val exoPlayer = remember(playable) {
         ExoPlayer.Builder(context).build().apply {
@@ -149,6 +168,10 @@ private fun PlayerBody(
 
     DisposableEffect(exoPlayer) {
         val listener = object : Player.Listener {
+            override fun onPlaybackStateChanged(state: Int) {
+                if (state == Player.STATE_ENDED) latestOnEnded()
+            }
+
             override fun onPlayerError(error: PlaybackException) {
                 playerError = error.message ?: "Terjadi kesalahan saat memutar video."
             }
@@ -202,6 +225,14 @@ private fun PlayerBody(
                 filled = false,
             )
         }
+
+        // Watermark mengambang kanan bawah di atas area kontrol pemutar,
+        // dengan margin dari tepi kanan dan bawah.
+        FloatingBrandMark(
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .padding(end = 24.dp, bottom = 96.dp),
+        )
 
         if (playable.subtitles.isEmpty()) {
             Text(

@@ -16,6 +16,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -40,6 +42,8 @@ import com.marzuki.movietv.Brand
 import com.marzuki.movietv.data.AppSettings
 import com.marzuki.movietv.data.CatalogRepository
 import com.marzuki.movietv.data.CatalogRow
+import com.marzuki.movietv.data.Categories
+import com.marzuki.movietv.data.CognitiveEngine
 import com.marzuki.movietv.data.MediaLibrary
 import com.marzuki.movietv.data.Movie
 import com.marzuki.movietv.data.WatchHistory
@@ -58,8 +62,9 @@ fun HomeScreen(
     refreshKey: Int,
     updateVersion: String? = null,
     onOpenProfile: () -> Unit,
+    onOpenCategory: (String) -> Unit,
     onOpenDetail: (Movie) -> Unit,
-    onPlayNow: (Movie, Long) -> Unit,
+    onPlayNow: (Movie, Long, List<Movie>) -> Unit,
 ) {
     val context = LocalContext.current
     val library = remember { MediaLibrary(context) }
@@ -74,6 +79,7 @@ fun HomeScreen(
     var tick by remember { mutableIntStateOf(0) }
     var onlyRecent by remember { mutableStateOf(settings.onlyRecent) }
     var lastUpdated by remember { mutableStateOf<String?>(null) }
+    var dismissedUpdate by remember { mutableStateOf<String?>(null) }
 
     val permissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestMultiplePermissions(),
@@ -113,6 +119,15 @@ fun HomeScreen(
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(bottom = 40.dp),
         ) {
+            if (updateVersion != null && dismissedUpdate != updateVersion) {
+                item(key = "update-banner") {
+                    UpdateBanner(
+                        version = updateVersion,
+                        onDismiss = { dismissedUpdate = updateVersion },
+                    )
+                }
+            }
+
             item {
                 TopBar(
                     onProfile = onOpenProfile,
@@ -123,10 +138,21 @@ fun HomeScreen(
             }
 
             item {
+                CategoryBar(onOpenCategory = onOpenCategory)
+            }
+
+            item {
                 if (hero != null) {
                     HeroBanner(
                         movie = hero,
-                        onPlay = { onPlayNow(hero, history.positionOf(hero.id)) },
+                        onPlay = {
+                            CognitiveEngine.markWatched(context, hero)
+                            onPlayNow(
+                                hero,
+                                history.positionOf(hero.id),
+                                rows.firstOrNull()?.items ?: listOf(hero),
+                            )
+                        },
                         onDetail = { onOpenDetail(hero) },
                     )
                 } else {
@@ -142,7 +168,13 @@ fun HomeScreen(
                     MediaRow(
                         title = "Lanjutkan menonton",
                         movies = resumeEntries.map { it.movie },
-                        onMovieClick = { movie -> onPlayNow(movie, history.positionOf(movie.id)) },
+                        onMovieClick = { movie ->
+                            onPlayNow(
+                                movie,
+                                history.positionOf(movie.id),
+                                resumeEntries.map { it.movie },
+                            )
+                        },
                     )
                 }
             }
@@ -152,7 +184,10 @@ fun HomeScreen(
                     MediaRow(
                         title = row.title,
                         movies = row.items,
-                        onMovieClick = onOpenDetail,
+                        onMovieClick = { movie ->
+                            CognitiveEngine.markWatched(context, movie)
+                            onPlayNow(movie, history.positionOf(movie.id), row.items)
+                        },
                     )
                 }
             }
@@ -231,6 +266,27 @@ private fun HeroBanner(
             Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                 TvButton(text = "Putar", onClick = onPlay)
                 TvButton(text = "Info film", onClick = onDetail, filled = false)
+            }
+        }
+    }
+}
+
+@Composable
+private fun CategoryBar(onOpenCategory: (String) -> Unit) {
+    Column(modifier = Modifier.fillMaxWidth().padding(top = 14.dp)) {
+        Text(
+            text = "Kategori",
+            style = MaterialTheme.typography.titleLarge,
+            color = MarzukiText,
+            modifier = Modifier.padding(start = 52.dp),
+        )
+        Spacer(Modifier.height(10.dp))
+        LazyRow(
+            contentPadding = PaddingValues(horizontal = 48.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            items(Categories.all, key = { it.slug }) { category ->
+                TvChip(category.label) { onOpenCategory(category.slug) }
             }
         }
     }

@@ -43,23 +43,38 @@ sealed interface Screen {
     data object Splash : Screen
     data object Home : Screen
     data object Profile : Screen
+    data class Category(val slug: String) : Screen
     data class Detail(val movie: Movie) : Screen
-    data class Player(val movie: Movie, val startPositionMs: Long) : Screen
-    data class Embed(val movie: Movie) : Screen
+    data class Player(
+        val movie: Movie,
+        val startPositionMs: Long,
+        val upNext: List<Movie> = emptyList(),
+    ) : Screen
+
+    data class Embed(
+        val movie: Movie,
+        val upNext: List<Movie> = emptyList(),
+    ) : Screen
 }
 
 @Composable
 fun AppRoot() {
+    val context = androidx.compose.ui.platform.LocalContext.current
     var screen by remember { mutableStateOf<Screen>(Screen.Splash) }
     var refreshKey by remember { mutableIntStateOf(0) }
     var updateVersion by remember { mutableStateOf<String?>(null) }
 
+    // Cek pembaruan otomatis saat aplikasi dibuka dan setiap 5 menit,
+    // supaya versi baru muncul sendiri tanpa harus membuka Profil.
     LaunchedEffect(Unit) {
-        val info = withContext(Dispatchers.IO) {
-            runCatching { com.marzuki.movietv.data.AppUpdate.latestRelease() }.getOrNull()
-        }
-        if (info != null && com.marzuki.movietv.data.AppUpdate.isNewer(info.version)) {
-            updateVersion = info.version
+        while (true) {
+            val info = withContext(Dispatchers.IO) {
+                runCatching { com.marzuki.movietv.data.AppUpdate.latestRelease() }.getOrNull()
+            }
+            updateVersion = info
+                ?.takeIf { com.marzuki.movietv.data.AppUpdate.isNewer(it.version) }
+                ?.version
+            delay(5 * 60 * 1000L)
         }
     }
 
@@ -80,12 +95,13 @@ fun AppRoot() {
             refreshKey = refreshKey,
             updateVersion = updateVersion,
             onOpenProfile = { screen = Screen.Profile },
+            onOpenCategory = { slug -> screen = Screen.Category(slug) },
             onOpenDetail = { movie -> screen = Screen.Detail(movie) },
-            onPlayNow = { movie, position ->
+            onPlayNow = { movie, position, queue ->
                 if (movie.source == Movie.Source.YOUTUBE) {
-                    screen = Screen.Embed(movie)
+                    screen = Screen.Embed(movie, queue)
                 } else {
-                    screen = Screen.Player(movie, position)
+                    screen = Screen.Player(movie, position, queue)
                 }
             },
         )
@@ -94,26 +110,42 @@ fun AppRoot() {
             onBack = { screen = Screen.Home },
         )
 
+        is Screen.Category -> CategoryScreen(
+            slug = current.slug,
+            onBack = { screen = Screen.Home },
+            onPlayNow = { movie, position, queue ->
+                com.marzuki.movietv.data.CognitiveEngine.markWatched(context, movie)
+                if (movie.source == Movie.Source.YOUTUBE) {
+                    screen = Screen.Embed(movie, queue)
+                } else {
+                    screen = Screen.Player(movie, position, queue)
+                }
+            },
+        )
+
         is Screen.Detail -> DetailScreen(
             movie = current.movie,
             onBack = { screen = Screen.Home },
-            onPlay = { movie, position ->
+            onPlay = { movie, position, queue ->
+                com.marzuki.movietv.data.CognitiveEngine.markWatched(context, movie)
                 if (movie.source == Movie.Source.YOUTUBE) {
-                    screen = Screen.Embed(movie)
+                    screen = Screen.Embed(movie, queue)
                 } else {
-                    screen = Screen.Player(movie, position)
+                    screen = Screen.Player(movie, position, queue)
                 }
             },
         )
 
         is Screen.Embed -> EmbedPlayerScreen(
             movie = current.movie,
-            onExit = { screen = Screen.Detail(current.movie) },
+            upNext = current.upNext,
+            onExit = { finished -> screen = Screen.Detail(finished) },
         )
 
         is Screen.Player -> PlayerScreen(
             movie = current.movie,
             startPositionMs = current.startPositionMs,
+            upNext = current.upNext,
             onExit = { screen = Screen.Detail(it) },
         )
     }

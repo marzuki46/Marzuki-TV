@@ -93,6 +93,63 @@ fun TvButton(
 }
 
 @Composable
+fun TvChip(text: String, onClick: () -> Unit) {
+    var focused by remember { mutableStateOf(false) }
+    Box(
+        modifier = Modifier
+            .clip(RoundedCornerShape(50))
+            .background(if (focused) MarzukiGold else MarzukiSurface)
+            .border(
+                2.dp,
+                if (focused) Color.White else Color(0x22FFFFFF),
+                RoundedCornerShape(50),
+            )
+            .onFocusChanged { focused = it.isFocused }
+            .focusable()
+            .onKeyEvent { if (activated(it)) { onClick(); true } else false }
+            .pointerInput(Unit) { detectTapGestures { onClick() } }
+            .padding(horizontal = 20.dp, vertical = 10.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = text,
+            style = MaterialTheme.typography.titleMedium,
+            color = if (focused) Color(0xFF1B1204) else MarzukiText,
+        )
+    }
+}
+
+/**
+ * Watermark mengambang di atas video: kepala Tri Marzuki dalam lingkaran berbingkai
+ * emas di samping teks MARZUKI TV. Pemanggil mengatur posisi & margin lewat modifier.
+ */
+@Composable
+fun FloatingBrandMark(modifier: Modifier = Modifier) {
+    Row(
+        modifier = modifier
+            .clip(RoundedCornerShape(50))
+            .background(Color(0xB3000000))
+            .border(1.dp, MarzukiGold.copy(alpha = 0.65f), RoundedCornerShape(50))
+            .padding(start = 6.dp, end = 14.dp, top = 6.dp, bottom = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        AsyncImage(
+            model = Brand.OWNER_PHOTO,
+            contentDescription = Brand.OWNER_NAME,
+            contentScale = ContentScale.Crop,
+            modifier = Modifier.size(30.dp).clip(CircleShape),
+        )
+        Spacer(Modifier.width(9.dp))
+        Text(
+            text = "MARZUKI TV",
+            style = MaterialTheme.typography.labelLarge,
+            color = MarzukiGold,
+            fontWeight = FontWeight.Bold,
+        )
+    }
+}
+
+@Composable
 fun MediaCard(movie: Movie, onClick: () -> Unit) {
     var focused by remember { mutableStateOf(false) }
     val scale by animateFloatAsState(if (focused) 1.06f else 1f, label = "cardScale")

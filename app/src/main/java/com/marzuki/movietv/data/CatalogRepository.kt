@@ -38,15 +38,46 @@ class CatalogRepository(private val context: Context) {
                 row.items
             }
             if (items.isEmpty()) null else CatalogRow(row.title, items)
+        }.map { row ->
+            CatalogRow(row.title, CognitiveEngine.dedupe(row.items.sortedByDescending { it.addedAt }))
         }
-        val newest = filteredYouTube.flatMap { it.items }
-            .sortedByDescending { it.addedAt }
-            .distinctBy { it.id }
-            .take(20)
-        if (newest.isNotEmpty()) {
-            rows += CatalogRow("Baru ${AppSettings.RECENT_FROM}-${AppSettings.RECENT_TO}", newest)
+
+        // Anti-duplikasi lintas baris: satu judul hanya tampil sekali di Home.
+        val seenTitles = mutableSetOf<String>()
+        fun uniqueFrom(candidates: List<Movie>, limit: Int = 20): List<Movie> {
+            val result = mutableListOf<Movie>()
+            for (movie in candidates) {
+                val key = CognitiveEngine.titleKey(movie.title)
+                if (key.isNotBlank() && !seenTitles.add(key)) continue
+                result += movie
+                if (result.size >= limit) break
+            }
+            return result
         }
-        rows += filteredYouTube
+
+        val allItems = CognitiveEngine.dedupe(
+            filteredYouTube.flatMap { it.items }.sortedByDescending { it.addedAt },
+        )
+
+        // Baris kategori lebih dulu supaya konten Indonesia dan genre pilihan
+        // langsung terlihat, tanpa mengulang judul yang sama di baris lain.
+        listOf("film-indonesia", "anak", "lucu", "cinta", "persahabatan").forEach { slug ->
+            val items = uniqueFrom(allItems.filter { slug in it.categories })
+            val minimum = if (slug == "film-indonesia") 1 else 2
+            if (items.size >= minimum) {
+                val title = if (slug == "film-indonesia") {
+                    "Film Indonesia terbaru"
+                } else {
+                    Categories.label(slug)
+                }
+                rows += CatalogRow(title, items)
+            }
+        }
+
+        filteredYouTube.forEach { row ->
+            val items = uniqueFrom(row.items.sortedByDescending { it.addedAt })
+            if (items.isNotEmpty()) rows += CatalogRow(row.title, items)
+        }
 
         // Film publik domain hampir semuanya sebelum 2020. Default: hanya tampil
         // kalau pengguna memilih "Semua tahun", atau sebagai cadangan saat katalog kosong.

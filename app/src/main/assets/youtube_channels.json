@@ -1,49 +1,104 @@
 {
   "channels": [
     {
+      "id": "UCQExjzw5-z1VE2Fcbd3ky9Q",
+      "name": "Film Indonesia (MD Pictures)",
+      "categories": ["film-indonesia", "film", "cinta"]
+    },
+    {
+      "id": "UC3e0KfJEE6s46nn6_N-DMaQ",
+      "name": "Sinetron Indonesia (MD Entertainment)",
+      "categories": ["film-indonesia", "persahabatan", "lucu"]
+    },
+    {
+      "id": "UCyTKx5WeaAn26jlhv-70Hug",
+      "name": "Sinetron Indonesia (MNC Pictures)",
+      "categories": ["film-indonesia", "cinta", "lucu"]
+    },
+    {
       "id": "UCX1nchEcBshItKBeJvH-YMw",
-      "name": "Film Gratis Resmi (Popcornflix)",
-      "category": "Film"
+      "name": "Film Gratis (Popcornflix)",
+      "categories": ["film", "lucu", "cinta", "aksi", "horor"]
     },
     {
       "id": "UCbpdXQ9trP1Y7IruJS5jcYQ",
       "name": "Film Klasik Publik Domain",
-      "category": "Film"
-    },
-    {
-      "id": "UCI70JGG0hJS306Q-hGWfB7Q",
-      "name": "Drama Cina (YOUKU resmi)",
-      "category": "Drama Cina"
-    },
-    {
-      "id": "UCQatgKoA7lylp_UzvsLCgcw",
-      "name": "Drama Cina (WeTV resmi)",
-      "category": "Drama Cina"
-    },
-    {
-      "id": "UCUhpu5MJQ_bjPkXO00jyxsw",
-      "name": "Drama Cina (iQIYI resmi)",
-      "category": "Drama Cina"
+      "categories": ["film"]
     },
     {
       "id": "UC2u3R3pjOiPZu4LtTlKkxdw",
       "name": "Film Gratis (Maverick Movies)",
-      "category": "Film"
+      "categories": ["film", "aksi", "cinta"]
     },
     {
-      "id": "UCQExjzw5-z1VE2Fcbd3ky9Q",
-      "name": "Film Indonesia (MD Pictures)",
-      "category": "Film Indonesia"
+      "id": "UCI70JGG0hJS306Q-hGWfB7Q",
+      "name": "Drama Cina (YOUKU)",
+      "categories": ["drama-cina", "cinta", "persahabatan"]
     },
     {
-      "id": "UCSMOQeBJ2RAnuFungnQOxLg",
-      "name": "Animasi & Open Movie",
-      "category": "Animasi"
+      "id": "UCQatgKoA7lylp_UzvsLCgcw",
+      "name": "Drama Cina (WeTV)",
+      "categories": ["drama-cina", "cinta", "persahabatan"]
+    },
+    {
+      "id": "UCUhpu5MJQ_bjPkXO00jyxsw",
+      "name": "Drama Cina (iQIYI)",
+      "categories": ["drama-cina", "cinta", "aksi", "persahabatan"]
+    },
+    {
+      "id": "UCbCmjCuTUZos6Inko4u57UQ",
+      "name": "Anak (CoComelon)",
+      "categories": ["anak", "animasi"]
+    },
+    {
+      "id": "UCDSNXsrYE1UKs3tAeT3e6PQ",
+      "name": "Anak (Pinkfong)",
+      "categories": ["anak", "animasi"]
+    },
+    {
+      "id": "UCxG6Tbopv4XcHfem65bgFeg",
+      "name": "Anak (Super Simple Songs)",
+      "categories": ["anak", "animasi"]
+    },
+    {
+      "id": "UCXIvAXVdbUDzIFhVwB9RR-g",
+      "name": "Anak (BabyBus)",
+      "categories": ["anak", "animasi"]
+    },
+    {
+      "id": "UCvlVuntLjdURVD3b3Hx7kxw",
+      "name": "Komedi (Dry Bar Comedy)",
+      "categories": ["lucu", "film"]
+    },
+    {
+      "id": "UCl-pWe4vpuGyDLXMgsP8g0Q",
+      "name": "Komedi (Just For Laughs)",
+      "categories": ["lucu"]
+    },
+    {
+      "id": "UC_J_2HxLExDed9fITZTUDXQ",
+      "name": "Cerita Persahabatan (Dhar Mann)",
+      "categories": ["persahabatan", "lucu"]
+    },
+    {
+      "id": "UCVF63PXQ71cdl3Mc0Gs-LIw",
+      "name": "Horor (ALTER)",
+      "categories": ["horor"]
     },
     {
       "id": "UC9SM7V7J1pAhPabOUST01fw",
-      "name": "Dokumenter & Sains",
-      "category": "Dokumenter"
+      "name": "Dokumenter (NASA)",
+      "categories": ["dokumenter"]
+    },
+    {
+      "id": "UCQ1GpKa15ulyoQuxz7H4rng",
+      "name": "Dokumenter (DW)",
+      "categories": ["dokumenter"]
+    },
+    {
+      "id": "UCcHMudRg3_xhJfTGDSRIx1w",
+      "name": "Dokumenter (Real Stories)",
+      "categories": ["dokumenter"]
     }
   ]
 }

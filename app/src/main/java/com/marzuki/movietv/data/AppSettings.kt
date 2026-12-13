@@ -9,7 +9,7 @@ class AppSettings(context: Context) {
         get() = prefs.getString(KEY_SUBTITLE, LANG_ID) ?: LANG_ID
         set(value) = prefs.edit().putString(KEY_SUBTITLE, value).apply()
 
-    /** Hanya tampilkan konten terbaru (2020–2026). Default aktif. */
+    /** Hanya tampilkan konten terbaru (2020 s.d. tahun berjalan). Default aktif. */
     var onlyRecent: Boolean
         get() = prefs.getBoolean(KEY_ONLY_RECENT, true)
         set(value) = prefs.edit().putBoolean(KEY_ONLY_RECENT, value).apply()
@@ -24,7 +24,12 @@ class AppSettings(context: Context) {
         const val LANG_EN = "en"
         const val LANG_OFF = "off"
         const val RECENT_FROM = 2020
-        const val RECENT_TO = 2026
+
+        /**
+         * Batas atas selalu tahun berjalan (2026 saat ini). Dengan begitu aplikasi
+         * tidak pernah menampilkan tahun lampau sebagai "terbaru" (anti-halusinasi).
+         */
+        val RECENT_TO: Int get() = CognitiveEngine.currentYear()
         private const val KEY_SUBTITLE = "subtitle_language"
         private const val KEY_ONLY_RECENT = "only_recent"
         private const val KEY_AUTO_REFRESH = "auto_refresh"
