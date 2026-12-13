@@ -2,8 +2,11 @@ package com.marzuki.movietv.ui
 
 import android.annotation.SuppressLint
 import android.graphics.Color
+import android.util.Log
 import android.view.ViewGroup
+import android.webkit.ConsoleMessage
 import android.webkit.WebChromeClient
+import android.webkit.WebResourceError
 import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import android.webkit.WebViewClient
@@ -16,7 +19,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -25,10 +27,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.marzuki.movietv.data.Movie
 import com.marzuki.movietv.ui.theme.MarzukiTextDim
+import java.net.InetAddress
+import java.net.ServerSocket
 
 /**
  * Memutar video di dalam aplikasi memakai pemutar embed resmi YouTube (iframe).
- * Pengguna tidak diarahkan keluar ke aplikasi lain.
+ * HTML disajikan dari server lokal 127.0.0.1 supaya YouTube menerima HTTP Referer
+ * yang valid (tanpa Referer, embed menolak tampil dengan error 153).
  */
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
@@ -37,6 +42,7 @@ fun EmbedPlayerScreen(movie: Movie, onExit: () -> Unit) {
 
     val context = LocalContext.current
     val videoId = movie.videoUri.removePrefix("youtube:")
+    val server = remember(videoId) { LocalHtmlServer(playerHtml(videoId)) }
     val webView = remember {
         WebView(context).apply {
             setBackgroundColor(Color.BLACK)
@@ -44,9 +50,14 @@ fun EmbedPlayerScreen(movie: Movie, onExit: () -> Unit) {
             settings.domStorageEnabled = true
             settings.mediaPlaybackRequiresUserGesture = false
             settings.userAgentString =
-                "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 " +
+                "Mozilla/5.0 (Linux; Android 11; Smart TV) AppleWebKit/537.36 " +
                     "(KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36"
-            webChromeClient = WebChromeClient()
+            webChromeClient = object : WebChromeClient() {
+                override fun onConsoleMessage(message: ConsoleMessage): Boolean {
+                    Log.d("MarzukiTV", "web-console: ${message.message()} @${message.lineNumber()}")
+                    return true
+                }
+            }
             webViewClient = object : WebViewClient() {
                 override fun shouldOverrideUrlLoading(
                     view: WebView,
@@ -54,25 +65,35 @@ fun EmbedPlayerScreen(movie: Movie, onExit: () -> Unit) {
                 ): Boolean {
                     val url = request.url.toString()
                     // Jangan pernah menavigasi keluar dari halaman embed.
-                    return !url.startsWith("https://www.youtube.com/embed/")
+                    return !url.startsWith("http://127.0.0.1:") &&
+                        !url.startsWith("https://www.youtube.com/embed/")
+                }
+
+                override fun onPageFinished(view: WebView, url: String) {
+                    Log.d("MarzukiTV", "web-loaded: $url")
+                    view.evaluateJavascript("document.body.innerText") { text ->
+                        Log.d("MarzukiTV", "web-body: $text")
+                    }
+                }
+
+                override fun onReceivedError(
+                    view: WebView,
+                    request: WebResourceRequest,
+                    error: WebResourceError,
+                ) {
+                    Log.e(
+                        "MarzukiTV",
+                        "web-error: ${error.errorCode} ${error.description} ${request.url}",
+                    )
                 }
             }
             layoutParams = ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.MATCH_PARENT,
             )
+            loadUrl("http://127.0.0.1:${server.port}/")
+            requestFocus()
         }
-    }
-
-    LaunchedEffect(videoId) {
-        webView.loadDataWithBaseURL(
-            "https://www.youtube.com",
-            playerHtml(videoId),
-            "text/html",
-            "UTF-8",
-            null,
-        )
-        webView.requestFocus()
     }
 
     DisposableEffect(Unit) {
@@ -82,6 +103,7 @@ fun EmbedPlayerScreen(movie: Movie, onExit: () -> Unit) {
                 webView.loadUrl("about:blank")
                 webView.destroy()
             }
+            server.close()
         }
     }
 
@@ -93,6 +115,44 @@ fun EmbedPlayerScreen(movie: Movie, onExit: () -> Unit) {
             color = MarzukiTextDim,
             modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp),
         )
+    }
+}
+
+/** Server HTTP kecil di 127.0.0.1: menyajikan satu halaman HTML pemutar. */
+private class LocalHtmlServer(private val html: String) {
+    private val socket = ServerSocket(0, 1, InetAddress.getByName("127.0.0.1"))
+    val port: Int = socket.localPort
+
+    private val thread = Thread {
+        try {
+            while (!socket.isClosed) {
+                val client = socket.accept()
+                client.use {
+                    val body = html.toByteArray(Charsets.UTF_8)
+                    val header = buildString {
+                        append("HTTP/1.1 200 OK\r\n")
+                        append("Content-Type: text/html; charset=utf-8\r\n")
+                        append("Content-Length: ${body.size}\r\n")
+                        append("Cache-Control: no-store\r\n")
+                        append("Connection: close\r\n\r\n")
+                    }
+                    val out = it.getOutputStream()
+                    out.write(header.toByteArray(Charsets.US_ASCII))
+                    out.write(body)
+                    out.flush()
+                }
+            }
+        } catch (error: Exception) {
+            Log.d("MarzukiTV", "local-server-stop: ${error.message}")
+        }
+    }.apply {
+        isDaemon = true
+        start()
+    }
+
+    fun close() {
+        runCatching { socket.close() }
+        runCatching { thread.interrupt() }
     }
 }
 
