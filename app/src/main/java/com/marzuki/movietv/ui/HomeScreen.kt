@@ -1,0 +1,248 @@
+package com.marzuki.movietv.ui
+
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import coil.compose.AsyncImage
+import com.marzuki.movietv.Brand
+import com.marzuki.movietv.data.CatalogRepository
+import com.marzuki.movietv.data.CatalogRow
+import com.marzuki.movietv.data.MediaLibrary
+import com.marzuki.movietv.data.Movie
+import com.marzuki.movietv.data.WatchHistory
+import com.marzuki.movietv.ui.theme.MarzukiBlack
+import com.marzuki.movietv.ui.theme.MarzukiGold
+import com.marzuki.movietv.ui.theme.MarzukiSurface
+import com.marzuki.movietv.ui.theme.MarzukiText
+import com.marzuki.movietv.ui.theme.MarzukiTextDim
+
+@Composable
+fun HomeScreen(
+    refreshKey: Int,
+    onOpenProfile: () -> Unit,
+    onOpenDetail: (Movie) -> Unit,
+    onPlayNow: (Movie, Long) -> Unit,
+) {
+    val context = LocalContext.current
+    val library = remember { MediaLibrary(context) }
+    val repository = remember { CatalogRepository(context) }
+    val history = remember { WatchHistory(context) }
+
+    var granted by remember { mutableStateOf(library.hasPermission()) }
+    var rows by remember { mutableStateOf<List<CatalogRow>>(emptyList()) }
+    var loading by remember { mutableStateOf(true) }
+    var error by remember { mutableStateOf<String?>(null) }
+    var tick by remember { mutableIntStateOf(0) }
+
+    val permissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestMultiplePermissions(),
+    ) {
+        granted = library.hasPermission()
+        tick++
+    }
+
+    LaunchedEffect(Unit) {
+        if (!granted) permissionLauncher.launch(library.requiredPermissions())
+    }
+
+    LaunchedEffect(refreshKey, tick, granted) {
+        loading = true
+        error = null
+        val result = runCatching { repository.loadCatalog(granted) }
+        result.onFailure { error = it.message ?: "Gagal memuat katalog." }
+        rows = result.getOrDefault(emptyList())
+        loading = false
+    }
+
+    val resumeEntries = remember(rows, tick) { history.entries() }
+    val hero = rows.firstOrNull()?.items?.firstOrNull()
+
+    Box(modifier = Modifier.fillMaxSize().background(MarzukiBlack)) {
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(bottom = 40.dp),
+        ) {
+            item { TopBar(onProfile = onOpenProfile, onRefresh = { tick++ }) }
+
+            item {
+                if (hero != null) {
+                    HeroBanner(
+                        movie = hero,
+                        onPlay = { onPlayNow(hero, history.positionOf(hero.id)) },
+                        onDetail = { onOpenDetail(hero) },
+                    )
+                } else {
+                    Spacer(Modifier.height(20.dp))
+                }
+            }
+
+            if (loading) item { LoadingStrip() }
+            error?.let { message -> item { NoticeCard(message) } }
+
+            if (resumeEntries.isNotEmpty()) {
+                item(key = "resume") {
+                    MediaRow(
+                        title = "Lanjutkan menonton",
+                        movies = resumeEntries.map { it.movie },
+                        onMovieClick = { movie -> onPlayNow(movie, history.positionOf(movie.id)) },
+                    )
+                }
+            }
+
+            rows.forEach { row ->
+                item(key = row.title) {
+                    MediaRow(
+                        title = row.title,
+                        movies = row.items,
+                        onMovieClick = onOpenDetail,
+                    )
+                }
+            }
+
+            if (!loading && rows.isEmpty()) {
+                item { EmptyState(granted = granted) }
+            }
+
+            item { OwnerFooter(onOpenProfile) }
+        }
+    }
+}
+
+@Composable
+private fun HeroBanner(
+    movie: Movie,
+    onPlay: () -> Unit,
+    onDetail: () -> Unit,
+) {
+    Box(modifier = Modifier.fillMaxWidth().height(430.dp)) {
+        AsyncImage(
+            model = movie.posterUrl,
+            contentDescription = movie.title,
+            contentScale = ContentScale.Crop,
+            modifier = Modifier.fillMaxSize(),
+        )
+        Box(
+            modifier = Modifier.fillMaxSize().background(
+                Brush.horizontalGradient(
+                    listOf(
+                        MarzukiBlack,
+                        MarzukiBlack.copy(alpha = 0.92f),
+                        MarzukiBlack.copy(alpha = 0.25f),
+                        Color.Transparent,
+                    ),
+                ),
+            ),
+        )
+        Box(
+            modifier = Modifier.fillMaxSize().background(
+                Brush.verticalGradient(
+                    listOf(Color.Transparent, MarzukiBlack.copy(alpha = 0.85f), MarzukiBlack),
+                ),
+            ),
+        )
+        Column(
+            modifier = Modifier
+                .align(Alignment.BottomStart)
+                .padding(start = 52.dp, end = 52.dp, bottom = 34.dp)
+                .widthIn(max = 720.dp),
+        ) {
+            Text(
+                text = if (movie.source == Movie.Source.ARCHIVE) "PILIHAN PUBLIK DOMAIN" else "SIAP DITONTON",
+                style = MaterialTheme.typography.labelMedium,
+                color = MarzukiGold,
+            )
+            Spacer(Modifier.height(8.dp))
+            Text(
+                text = movie.title,
+                style = MaterialTheme.typography.displaySmall,
+                color = MarzukiText,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+            if (movie.overview.isNotBlank()) {
+                Spacer(Modifier.height(10.dp))
+                Text(
+                    text = movie.overview,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MarzukiTextDim,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            Spacer(Modifier.height(18.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                TvButton(text = "Putar", onClick = onPlay)
+                TvButton(text = "Info film", onClick = onDetail, filled = false)
+            }
+        }
+    }
+}
+
+@Composable
+private fun EmptyState(granted: Boolean) {
+    val context = LocalContext.current
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 52.dp, vertical = 8.dp)
+            .clip(RoundedCornerShape(16.dp))
+            .background(MarzukiSurface)
+            .padding(24.dp),
+    ) {
+        Text(
+            text = if (granted) "Belum ada film di perangkat ini" else "Izin akses video belum diberikan",
+            style = MaterialTheme.typography.titleLarge,
+            color = MarzukiText,
+        )
+        Spacer(Modifier.height(10.dp))
+        Text(
+            text = "Cara menambah koleksi legal:\n" +
+                "1. Salin film / drama milikmu (MP4, MKV) ke folder Movies di perangkat, SD card, atau USB.\n" +
+                "2. Letakkan subtitle di folder yang sama, misal: Film Saya (2024).id.srt\n" +
+                "3. Tekan \"Muat ulang\" supaya aplikasi memindai ulang.\n\n" +
+                "Baris \"Film publik domain\" tetap bisa diputar tanpa file lokal.",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MarzukiTextDim,
+        )
+        Spacer(Modifier.height(16.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            TvButton(
+                text = "Buka profil & kontak",
+                onClick = { com.marzuki.movietv.util.Intents.openUrl(context, Brand.OWNER_SITE) },
+                filled = false,
+            )
+        }
+    }
+}
