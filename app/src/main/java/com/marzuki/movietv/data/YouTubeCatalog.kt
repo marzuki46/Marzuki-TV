@@ -8,6 +8,7 @@ import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
+import java.time.Instant
 
 data class YouTubeChannel(
     val id: String,
@@ -79,19 +80,31 @@ object YouTubeCatalog {
             val videoId = VIDEO_ID.find(block)?.groupValues?.get(1) ?: continue
             val rawTitle = TITLE.find(block)?.groupValues?.get(1) ?: continue
             val published = PUBLISHED.find(block)?.groupValues?.get(1)
+            val title = decode(rawTitle)
+            if (!looksLikeFullContent(title)) continue
 
             movies += Movie(
                 id = "youtube:$videoId",
-                title = decode(rawTitle),
+                title = title,
                 overview = channel.name,
                 posterUrl = "https://i.ytimg.com/vi/$videoId/hqdefault.jpg",
                 videoUri = "youtube:$videoId",
                 year = published?.take(4),
+                addedAt = published?.let(::parseInstant) ?: 0L,
                 source = Movie.Source.YOUTUBE,
             )
         }
         return movies
     }
+
+    /** Buang cuplikan/trailer/iklan supaya baris katalog berisi film & episode utuh. */
+    private fun looksLikeFullContent(title: String): Boolean {
+        val lower = title.lowercase()
+        return NOT_FULL_CONTENT.none { lower.contains(it) }
+    }
+
+    private fun parseInstant(value: String): Long =
+        runCatching { Instant.parse(value.trim()).toEpochMilli() }.getOrDefault(0L)
 
     private fun decode(value: String): String = runCatching {
         Html.fromHtml(value, Html.FROM_HTML_MODE_LEGACY).toString()
@@ -101,4 +114,9 @@ object YouTubeCatalog {
     private val VIDEO_ID = Regex("<yt:videoId>([^<]+)</yt:videoId>")
     private val TITLE = Regex("<title>([^<]*)</title>")
     private val PUBLISHED = Regex("<published>([^<]+)</published>")
+
+    private val NOT_FULL_CONTENT = listOf(
+        "preview", "trailer", "teaser", "highlight", "#shorts", "behind the scenes",
+        "interview", "recap", "music video", "ost", "clip", "live stream",
+    )
 }

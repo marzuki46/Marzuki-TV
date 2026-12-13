@@ -40,7 +40,7 @@ class CatalogRepository(private val context: Context) {
             if (items.isEmpty()) null else CatalogRow(row.title, items)
         }
         val newest = filteredYouTube.flatMap { it.items }
-            .sortedByDescending { it.year ?: "" }
+            .sortedByDescending { it.addedAt }
             .distinctBy { it.id }
             .take(20)
         if (newest.isNotEmpty()) {
